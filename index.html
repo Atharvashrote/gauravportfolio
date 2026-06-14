@@ -306,10 +306,7 @@
     }
 
     /* skip rendering off-screen sections except the work section (too large for content-visibility to batch-unlock smoothly) */
-    .sec:not(#work) {
-      content-visibility: auto;
-      contain-intrinsic-size: auto 600px
-    }
+  
 
     .wrap {
       max-width: var(--maxw);
