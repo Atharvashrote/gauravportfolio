@@ -1,0 +1,4128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GAURAV — Video Editor &amp; Visual Storyteller</title>
+  <meta name="description"
+    content="GAURAV — Video Editor & Visual Storyteller. I don't just cut videos. I build emotions." />
+
+  <!-- FONTS — single Fontshare request for both families -->
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link href="https://api.fontshare.com/v2/css?f[]=clash-display@700,600,500&f[]=satoshi@400,500,700&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+   DESIGN TOKENS
+   Film-burn palette: near-black, electric orange, Oscar gold.
+   ============================================================ */
+    :root {
+      --bg: #070709;
+      /* near-black */
+      --bg-2: #0E0E12;
+      /* raised panel */
+      --bg-3: #15151B;
+      /* card surface */
+      --orange: #FF4D00;
+      /* electric orange — film burn */
+      --gold: #FFD700;
+      /* Oscar gold */
+      --ink: #F0EDE6;
+      /* warm white */
+      --muted: #3A3A3A;
+      /* muted */
+      --ink-dim: #8E8B83;
+      /* dimmed warm grey for body */
+      --line: rgba(240, 237, 230, 0.09);
+      --maxw: 1240px;
+      --ease: cubic-bezier(.22, .61, .36, 1);
+    }
+
+    /* ---------- RESET ---------- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Satoshi', system-ui, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit
+    }
+
+    ul {
+      list-style: none
+    }
+
+    h1,
+    h2,
+    h3,
+    .display {
+      font-family: 'Clash Display', sans-serif;
+      font-weight: 700;
+      line-height: .98
+    }
+
+    ::selection {
+      background: var(--orange);
+      color: #000
+    }
+
+    /* hide native cursor where a precise pointer exists */
+    @media (hover:hover) and (pointer:fine) {
+
+      body,
+      a,
+      button,
+      input,
+      select,
+      textarea,
+      .work-card {
+        cursor: none
+      }
+    }
+
+    /* ============================================================
+   FILM GRAIN  (SVG feTurbulence, fixed, static — no animation
+   to avoid 60 fps repaints on a 220% oversized element)
+   ============================================================ */
+    .grain {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9000;
+      opacity: .04;
+      mix-blend-mode: overlay;
+      background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    }
+
+    /* ============================================================
+   CUSTOM CURSOR  (orange ring lags, dot is instant; inverts on hover)
+   ============================================================ */
+    .cur-dot,
+    .cur-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 10000
+    }
+
+    .cur-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange)
+    }
+
+    .cur-ring {
+      width: 36px;
+      height: 36px;
+      border: 1.5px solid rgba(255, 77, 0, .6);
+      transition: width .25s var(--ease), height .25s var(--ease),
+        background .25s var(--ease), border-color .25s
+    }
+
+    .cur-ring.hover {
+      width: 62px;
+      height: 62px;
+      background: rgba(255, 77, 0, .18);
+      border-color: var(--gold)
+    }
+
+    @media (hover:none),
+    (pointer:coarse) {
+
+      .cur-dot,
+      .cur-ring {
+        display: none
+      }
+    }
+
+    /* ============================================================
+   STICKY NAVBAR  (revealed after hero, glassmorphic, scrollspy)
+   ============================================================ */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px clamp(20px, 5vw, 52px);
+      transform: translateY(-110%);
+      transition: transform .4s var(--ease);
+      background: rgba(7, 7, 9, .6);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav.show {
+      transform: translateY(0)
+    }
+
+    .nav .logo {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: 1.4rem;
+      letter-spacing: .04em
+    }
+
+    .nav .logo b {
+      color: var(--orange)
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 30px;
+      align-items: center
+    }
+
+    .nav-links a {
+      font-size: .82rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: color .25s
+    }
+
+    .nav-links a .d {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: transparent;
+      transition: .25s
+    }
+
+    .nav-links a:hover {
+      color: var(--ink)
+    }
+
+    .nav-links a.active {
+      color: var(--ink)
+    }
+
+    .nav-links a.active .d {
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange)
+    }
+
+    .burger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      padding: 6px;
+      z-index: 1100
+    }
+
+    .burger span {
+      width: 26px;
+      height: 2px;
+      background: var(--ink);
+      border-radius: 2px;
+      transition: .3s var(--ease)
+    }
+
+    .burger.open span:nth-child(1) {
+      transform: translateY(7px) rotate(45deg)
+    }
+
+    .burger.open span:nth-child(2) {
+      opacity: 0
+    }
+
+    .burger.open span:nth-child(3) {
+      transform: translateY(-7px) rotate(-45deg)
+    }
+
+    .mobile-panel {
+      position: fixed;
+      inset: 0;
+      z-index: 1050;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      background: rgba(6, 6, 9, .99)
+    }
+
+    .mobile-panel.open {
+      display: flex
+    }
+
+    .mobile-panel a {
+      font-family: 'Clash Display';
+      font-size: 2rem;
+      letter-spacing: .04em
+    }
+
+    .mobile-panel a:hover {
+      color: var(--orange)
+    }
+
+    /* ============================================================
+   SHARED SECTION SCAFFOLD
+   ============================================================ */
+    .sec {
+      padding: clamp(80px, 11vw, 150px) clamp(20px, 5vw, 52px);
+      position: relative;
+      scroll-margin-top: 72px
+    }
+
+    /* skip rendering off-screen sections except the work section (too large for content-visibility to batch-unlock smoothly) */
+    .sec:not(#work) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 600px
+    }
+
+    .wrap {
+      max-width: var(--maxw);
+      margin: 0 auto
+    }
+
+    .label {
+      font-size: .74rem;
+      letter-spacing: .32em;
+      text-transform: uppercase;
+      color: var(--orange);
+      font-weight: 700;
+      display: inline-block;
+      margin-bottom: 18px
+    }
+
+    .sec-h {
+      font-size: clamp(2.2rem, 5.2vw, 4rem);
+      max-width: 14ch;
+      margin-bottom: 14px
+    }
+
+    .sec-sub {
+      color: var(--ink-dim);
+      font-size: 1.05rem;
+      max-width: 46ch
+    }
+
+    .or {
+      color: var(--orange)
+    }
+
+    .gd {
+      color: var(--gold)
+    }
+
+    /* scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity .9s var(--ease), transform .9s var(--ease)
+    }
+
+    .reveal.in {
+      opacity: 1;
+      transform: none
+    }
+
+    /* ============================================================
+   SECTION 1 — HERO
+   ============================================================ */
+    /* ---- PERSISTENT SITE HEADER (always visible at the top) ---- */
+    .site-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px clamp(20px, 5vw, 52px);
+      animation: fadeDown .9s var(--ease) both
+    }
+
+    .sh-logo {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: 1.45rem;
+      letter-spacing: .04em;
+      display: flex;
+      align-items: center;
+      gap: 9px
+    }
+
+    .sh-logo i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 12px var(--orange);
+      animation: pulseDot 2s ease-in-out infinite
+    }
+
+    .sh-nav {
+      display: flex;
+      gap: 32px
+    }
+
+    .sh-nav a {
+      font-size: .8rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      font-weight: 500;
+      position: relative;
+      transition: color .25s
+    }
+
+    .sh-nav a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -6px;
+      height: 1.5px;
+      width: 0;
+      background: var(--orange);
+      box-shadow: 0 0 8px var(--orange);
+      transition: width .3s var(--ease)
+    }
+
+    .sh-nav a:hover {
+      color: var(--ink)
+    }
+
+    .sh-nav a:hover::after {
+      width: 100%
+    }
+
+    .sh-right {
+      display: flex;
+      align-items: center;
+      gap: 20px
+    }
+
+    .sh-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .72rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--ink-dim)
+    }
+
+    .sh-status i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3ad17a;
+      box-shadow: 0 0 10px #3ad17a;
+      animation: pulseDot 1.8s ease-in-out infinite
+    }
+
+    .sh-cta {
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 11px 22px;
+      border-radius: 40px;
+      border: 1.5px solid rgba(255, 77, 0, .55);
+      color: var(--ink);
+      transition: .3s var(--ease)
+    }
+
+    .sh-cta:hover {
+      background: var(--orange);
+      color: #0a0500;
+      box-shadow: 0 0 26px rgba(255, 77, 0, .45)
+    }
+
+    .sh-burger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      padding: 6px;
+      z-index: 60
+    }
+
+    .sh-burger span {
+      width: 26px;
+      height: 2px;
+      background: var(--ink);
+      border-radius: 2px;
+      transition: .3s var(--ease)
+    }
+
+    .sh-burger.open span:nth-child(1) {
+      transform: translateY(7px) rotate(45deg)
+    }
+
+    .sh-burger.open span:nth-child(2) {
+      opacity: 0
+    }
+
+    .sh-burger.open span:nth-child(3) {
+      transform: translateY(-7px) rotate(-45deg)
+    }
+
+    @keyframes pulseDot {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1
+      }
+
+      50% {
+        transform: scale(.55);
+        opacity: .55
+      }
+    }
+
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-18px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    /* ---- HERO ---- */
+    .hero {
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 96px clamp(20px, 5vw, 52px) 80px
+    }
+
+    .hero-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+      position: relative;
+      z-index: 3;
+      will-change: transform
+    }
+
+    /* cursor-follow spotlight wash */
+    .hero-spot {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(440px circle at var(--mx, 28%) var(--my, 42%), rgba(255, 77, 0, .18), transparent 62%)
+    }
+
+    /* drifting aurora blobs — will-change keeps them on GPU layer */
+    .hero-aurora {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      filter: blur(52px);
+      opacity: .5;
+      will-change: transform
+    }
+
+    .hero-aurora i {
+      position: absolute;
+      border-radius: 50%;
+      display: block
+    }
+
+    .hero-aurora .a1 {
+      width: 42vw;
+      height: 42vw;
+      left: -8vw;
+      top: -8vw;
+      background: rgba(255, 77, 0, .5);
+      animation: drift1 15s ease-in-out infinite
+    }
+
+    .hero-aurora .a2 {
+      width: 34vw;
+      height: 34vw;
+      right: -6vw;
+      bottom: -10vw;
+      background: rgba(255, 215, 0, .22);
+      animation: drift2 19s ease-in-out infinite
+    }
+
+    .hero-aurora .a3 {
+      width: 26vw;
+      height: 26vw;
+      right: 22vw;
+      top: 6vw;
+      background: rgba(123, 45, 255, .2);
+      animation: drift1 24s ease-in-out infinite reverse
+    }
+
+    @keyframes drift1 {
+
+      0%,
+      100% {
+        transform: translate(0, 0)
+      }
+
+      50% {
+        transform: translate(6%, 8%)
+      }
+    }
+
+    @keyframes drift2 {
+
+      0%,
+      100% {
+        transform: translate(0, 0)
+      }
+
+      50% {
+        transform: translate(-7%, -5%)
+      }
+    }
+
+    /* giant outlined ghost name scrolling behind everything */
+    .hero-ghost {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translate(0, -50%);
+      z-index: 1;
+      width: max-content;
+      display: flex;
+      pointer-events: none;
+      animation: ghost 32s linear infinite;
+      will-change: transform
+    }
+
+    .hero-ghost span {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: 23vw;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: -.02em;
+      padding-right: .25em;
+      white-space: nowrap;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(240, 237, 230, .05)
+    }
+
+    @keyframes ghost {
+      from {
+        transform: translate(0, -50%)
+      }
+
+      to {
+        transform: translate(-50%, -50%)
+      }
+    }
+
+    /* availability pill */
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      border-radius: 40px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .06);
+      font-size: .72rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      margin-bottom: 26px;
+      opacity: 0;
+      animation: rise .8s var(--ease) .1s both
+    }
+
+    .hero-pill i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3ad17a;
+      box-shadow: 0 0 10px #3ad17a;
+      animation: pulseDot 1.8s ease-in-out infinite
+    }
+
+    /* name — each letter rises out of a clip mask, staggered */
+    .hero-name {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: clamp(4.5rem, 16vw, 16rem);
+      line-height: .82;
+      letter-spacing: -.02em;
+      margin-left: -.04em;
+      text-transform: uppercase;
+      display: flex;
+      flex-wrap: wrap
+    }
+
+    .hero-name .ltr {
+      display: inline-block;
+      overflow: hidden;
+      padding-bottom: .06em
+    }
+
+    .hero-name .ltr>span {
+      display: inline-block;
+      transform: translateY(112%);
+      animation: letterUp .95s var(--ease) both
+    }
+
+    .hero-name .ltr:nth-child(1)>span {
+      animation-delay: .15s
+    }
+
+    .hero-name .ltr:nth-child(2)>span {
+      animation-delay: .22s
+    }
+
+    .hero-name .ltr:nth-child(3)>span {
+      animation-delay: .29s
+    }
+
+    .hero-name .ltr:nth-child(4)>span {
+      animation-delay: .36s
+    }
+
+    .hero-name .ltr:nth-child(5)>span {
+      animation-delay: .43s
+    }
+
+    .hero-name .ltr:nth-child(6)>span {
+      animation-delay: .50s
+    }
+
+    .hero-name .ltr.x>span {
+      color: var(--orange);
+      text-shadow: 0 0 40px rgba(255, 77, 0, .5)
+    }
+
+    @keyframes letterUp {
+      to {
+        transform: none
+      }
+    }
+
+    .hero-tag {
+      font-size: clamp(1.05rem, 2vw, 1.45rem);
+      color: var(--ink);
+      letter-spacing: .04em;
+      margin: 26px 0 36px;
+      max-width: 32ch;
+      opacity: 0;
+      animation: rise .8s var(--ease) .62s both
+    }
+
+    .hero-tag b {
+      color: var(--orange);
+      font-weight: 700
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: rise .8s var(--ease) .76s both
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 30px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: .85rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      transition: transform .25s var(--ease), box-shadow .25s var(--ease), background .25s, color .25s
+    }
+
+    .btn-fill {
+      background: var(--orange);
+      color: #0a0500
+    }
+
+    .btn-fill:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 36px rgba(255, 77, 0, .4)
+    }
+
+    .btn-out {
+      border: 1.5px solid rgba(240, 237, 230, .35);
+      color: var(--ink)
+    }
+
+    .btn-out:hover {
+      border-color: var(--ink);
+      transform: translateY(-3px);
+      background: rgba(240, 237, 230, .06)
+    }
+
+    /* mini proof-stat strip below the CTAs */
+    .hero-stats {
+      display: flex;
+      gap: 26px;
+      align-items: center;
+      margin-top: 42px;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: rise .8s var(--ease) .9s both
+    }
+
+    .hero-stats div {
+      display: flex;
+      flex-direction: column
+    }
+
+    .hero-stats b {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: 1.8rem;
+      color: var(--ink);
+      line-height: 1
+    }
+
+    .hero-stats b em {
+      color: var(--orange);
+      font-style: normal
+    }
+
+    .hero-stats span {
+      font-size: .66rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      margin-top: 5px
+    }
+
+    .hero-stats .sep {
+      width: 1px;
+      height: 34px;
+      background: var(--line)
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(24px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    /* vertical "VIDEO EDITOR" on the right edge */
+    .hero-vert {
+      position: absolute;
+      right: clamp(10px, 4vw, 40px);
+      top: 50%;
+      transform: translateY(-50%);
+      writing-mode: vertical-rl;
+      font-family: 'Clash Display';
+      font-weight: 500;
+      font-size: clamp(.9rem, 1.4vw, 1.2rem);
+      letter-spacing: .6em;
+      text-transform: uppercase;
+      color: var(--orange);
+      z-index: 3
+    }
+
+    /* scroll indicator (right edge, dot travels up/down) */
+    .scroll-ind {
+      position: absolute;
+      right: 18px;
+      bottom: 120px;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px
+    }
+
+    .scroll-ind .track {
+      width: 1px;
+      height: 70px;
+      background: var(--line);
+      position: relative;
+      overflow: hidden
+    }
+
+    .scroll-ind .track::after {
+      content: '';
+      position: absolute;
+      left: -1.5px;
+      top: 0;
+      width: 4px;
+      height: 14px;
+      border-radius: 4px;
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange);
+      animation: scrollDot 2.2s var(--ease) infinite
+    }
+
+    .scroll-ind small {
+      writing-mode: vertical-rl;
+      font-size: .6rem;
+      letter-spacing: .3em;
+      color: var(--ink-dim);
+      text-transform: uppercase
+    }
+
+    @keyframes scrollDot {
+      0% {
+        top: -14px
+      }
+
+      60%,
+      100% {
+        top: 70px
+      }
+    }
+
+    /* hero ticker strip at the very bottom */
+    .ticker {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      z-index: 3;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: rgba(7, 7, 9, .5);
+      overflow: hidden;
+      padding: 14px 0
+    }
+
+    .ticker-row {
+      display: flex;
+      width: max-content;
+      animation: ticker 26s linear infinite
+    }
+
+    .ticker-row span {
+      font-family: 'Clash Display';
+      font-weight: 500;
+      font-size: .95rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      padding: 0 14px;
+      white-space: nowrap
+    }
+
+    .ticker-row span i {
+      color: var(--orange);
+      font-style: normal
+    }
+
+    @keyframes ticker {
+      from {
+        transform: translateX(0)
+      }
+
+      to {
+        transform: translateX(-50%)
+      }
+    }
+
+    .ticker-row {
+      will-change: transform
+    }
+
+    /* ============================================================
+   SECTION 3 — WORK (masonry, tight grid, hover preview)
+   ============================================================ */
+    /* work sub-sections */
+    .work-sub {
+      margin-top: 40px
+    }
+
+    .work-sub+.work-sub {
+      margin-top: 52px
+    }
+
+    .work-sub-lbl {
+      display: inline-block;
+      font-family: 'Clash Display';
+      font-weight: 600;
+      font-size: .78rem;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      border-left: 3px solid var(--orange);
+      padding-left: 10px;
+      margin-bottom: 14px
+    }
+
+    .work-grid-yt {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      align-items: start
+    }
+
+    .work-grid-reel {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px
+    }
+
+    .work-card {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--bg-3);
+      transition: transform .35s var(--ease), box-shadow .35s
+    }
+
+    .work-card:hover {
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .5), 0 0 24px rgba(255, 77, 0, .18);
+      z-index: 2
+    }
+
+    .work-card.yt {
+      aspect-ratio: 16/9
+    }
+
+    .work-card.sq {
+      aspect-ratio: 1/1
+    }
+
+    .work-card.reel {
+      aspect-ratio: 9/16
+    }
+
+    .work-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block
+    }
+
+    /* client blocks */
+    .client-block {
+      margin-top: 56px
+    }
+
+    .client-block:first-child {
+      margin-top: 40px
+    }
+
+    .client-hdr {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .client-name {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: 1.5rem;
+      letter-spacing: .02em
+    }
+
+    .client-tag {
+      font-size: .7rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--orange);
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 77, 0, .35);
+      font-weight: 700
+    }
+
+    .client-count {
+      margin-left: auto;
+      font-size: .72rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--ink-dim)
+    }
+
+    .client-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      align-items: start
+    }
+
+    .client-grid .work-card.yt {
+      grid-column: span 3
+    }
+
+    .client-grid .work-card.reel {
+      grid-column: span 1
+    }
+
+    .client-grid .work-card.sq {
+      grid-column: span 2
+    }
+
+    /* horizontal reel strip */
+    .reel-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-bottom: 14px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 8px
+    }
+
+    .reel-strip::-webkit-scrollbar {
+      height: 3px
+    }
+
+    .reel-strip::-webkit-scrollbar-thumb {
+      background: var(--orange);
+      border-radius: 2px
+    }
+
+    .reel-strip .work-card {
+      flex: 0 0 220px;
+      aspect-ratio: 9/16;
+      scroll-snap-align: start
+    }
+
+    /* yt row (2-col grid for multiple landscape videos) */
+    .yt-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 8px
+    }
+
+    .yt-row .work-card {
+      aspect-ratio: 16/9
+    }
+
+    /* dim overlay + content */
+    .work-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(7, 7, 9, 0) 60%, rgba(7, 7, 9, .45));
+      transition: background .35s
+    }
+
+    .work-card:hover::before {
+      background: linear-gradient(180deg, rgba(7, 7, 9, .2), rgba(7, 7, 9, .6))
+    }
+
+    .work-meta {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      pointer-events: none
+    }
+
+    .work-watch {
+      pointer-events: all
+    }
+
+    .work-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start
+    }
+
+    .pill {
+      font-size: .64rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 30px;
+      background: rgba(7, 7, 9, .82);
+      border: 1px solid rgba(255, 255, 255, .16)
+    }
+
+    .dur {
+      font-size: .66rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: var(--orange);
+      color: #0a0500
+    }
+
+    .work-client {
+      display: none
+    }
+
+    .work-title {
+      display: none
+    }
+
+    /* "Watch →" always visible */
+    .work-watch {
+      margin-top: 0;
+      transform: none;
+      opacity: 1;
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .74rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--orange)
+    }
+
+    /* play icon appears centered on hover */
+    .work-play {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 3;
+      transform: translate(-50%, -50%) scale(.6);
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      background: rgba(7, 7, 9, .5);
+      border: 1.5px solid var(--orange);
+      transition: .35s var(--ease);
+      cursor: pointer
+    }
+
+    .work-play svg {
+      width: 22px;
+      height: 22px;
+      fill: var(--orange);
+      margin-left: 3px;
+      pointer-events: none
+    }
+
+    .work-card:hover .work-play {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1)
+    }
+
+    /* ============================================================
+   SECTION 4 — HOW I WORK (horizontal scroll timeline)
+   ============================================================ */
+    .proc {
+      padding-bottom: clamp(60px, 8vw, 110px)
+    }
+
+    .proc-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      margin-top: 50px;
+      scroll-snap-type: x proximity;
+      padding: 30px 0 40px;
+      -webkit-overflow-scrolling: touch
+    }
+
+    .proc-scroll::-webkit-scrollbar {
+      height: 5px
+    }
+
+    .proc-scroll::-webkit-scrollbar-thumb {
+      background: var(--orange);
+      border-radius: 4px
+    }
+
+    .proc-track {
+      display: flex;
+      align-items: stretch;
+      width: max-content;
+      padding: 0 clamp(20px, 5vw, 52px)
+    }
+
+    .proc-step {
+      flex: 0 0 clamp(290px, 30vw, 400px);
+      scroll-snap-align: center;
+      position: relative;
+      background: var(--bg-3);
+      border-left: 3px solid var(--orange);
+      border-radius: 12px;
+      padding: 34px 30px 30px;
+      overflow: hidden;
+      min-height: 300px;
+      display: flex;
+      flex-direction: column
+    }
+
+    .proc-step.g {
+      border-left-color: var(--gold)
+    }
+
+    .proc-step.w {
+      border-left-color: var(--ink)
+    }
+
+    .proc-step .wm {
+      position: absolute;
+      top: -3vw;
+      right: -1vw;
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: 15vw;
+      line-height: 1;
+      color: rgba(240, 237, 230, .04);
+      z-index: 0;
+      pointer-events: none
+    }
+
+    .proc-step .body {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%
+    }
+
+    .proc-ico {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 20px;
+      background: rgba(255, 77, 0, .1);
+      border: 1px solid rgba(255, 77, 0, .3)
+    }
+
+    .proc-step.g .proc-ico {
+      background: rgba(255, 215, 0, .1);
+      border-color: rgba(255, 215, 0, .3)
+    }
+
+    .proc-step.w .proc-ico {
+      background: rgba(240, 237, 230, .08);
+      border-color: rgba(240, 237, 230, .25)
+    }
+
+    .proc-ico svg {
+      width: 26px;
+      height: 26px;
+      fill: none;
+      stroke: var(--orange);
+      stroke-width: 1.8
+    }
+
+    .proc-step.g .proc-ico svg {
+      stroke: var(--gold)
+    }
+
+    .proc-step.w .proc-ico svg {
+      stroke: var(--ink)
+    }
+
+    .proc-step h3 {
+      font-size: 1.5rem;
+      margin-bottom: 12px
+    }
+
+    .proc-step p {
+      color: var(--ink-dim);
+      font-size: .95rem;
+      line-height: 1.6
+    }
+
+    .proc-emoji {
+      font-size: 1.1rem;
+      margin-bottom: 10px
+    }
+
+    /* dashed connector with a travelling orange dot */
+    .proc-conn {
+      flex: 0 0 64px;
+      position: relative;
+      align-self: center;
+      height: 2px;
+      margin: 0 6px
+    }
+
+    .proc-conn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-top: 2px dashed rgba(255, 77, 0, .35)
+    }
+
+    .proc-conn .trav {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 12px var(--orange);
+      transform: translateY(-50%);
+      animation: travelX 2.4s linear infinite
+    }
+
+    @keyframes travelX {
+      0% {
+        left: 0
+      }
+
+      100% {
+        left: calc(100% - 9px)
+      }
+    }
+
+    /* alternating slide-in directions, toggled by .in */
+    .proc-step {
+      opacity: 0;
+      transition: opacity .8s var(--ease), transform .8s var(--ease)
+    }
+
+    .proc-step.from-l {
+      transform: translateX(-50px) translateY(20px)
+    }
+
+    .proc-step.from-r {
+      transform: translateX(50px) translateY(20px)
+    }
+
+    .proc-step.in {
+      opacity: 1;
+      transform: none
+    }
+
+    /* ============================================================
+   SECTION 5 — TOOLS
+   ============================================================ */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 46px
+    }
+
+    .tool {
+      background: var(--bg-3);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 28px;
+      transition: transform .3s var(--ease), box-shadow .3s, border-color .3s
+    }
+
+    .tool:hover {
+      transform: translateY(-6px);
+      border-color: rgba(255, 77, 0, .5);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, .5), 0 0 28px rgba(255, 77, 0, .25)
+    }
+
+    .tool .nm {
+      font-family: 'Clash Display';
+      font-weight: 600;
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .tool .nm .mark {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--orange);
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 77, 0, .1);
+      border: 1px solid rgba(255, 77, 0, .25);
+      flex: 0 0 auto
+    }
+
+    .tool p {
+      color: var(--ink-dim);
+      font-size: .9rem;
+      margin-top: 14px
+    }
+
+    /* ============================================================
+   SECTION 6 — STATS
+   ============================================================ */
+    .stats {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, transparent, rgba(255, 77, 0, .03), transparent)
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      text-align: center;
+      margin-top: 40px
+    }
+
+    .stat .num {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: clamp(2.8rem, 6vw, 4.6rem);
+      line-height: 1;
+      color: var(--orange);
+      text-shadow: 0 0 40px rgba(255, 77, 0, .25)
+    }
+
+    .stat .lbl {
+      margin-top: 10px;
+      color: var(--ink-dim);
+      font-size: .82rem;
+      letter-spacing: .14em;
+      text-transform: uppercase
+    }
+
+    /* ============================================================
+   SECTION 7 — TESTIMONIALS (glassmorphism)
+   ============================================================ */
+    .tgrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      margin-top: 46px
+    }
+
+    .tcard {
+      position: relative;
+      border-radius: 18px;
+      padding: 32px 28px;
+      background: rgba(21, 21, 27, .92);
+      border: 1px solid rgba(255, 77, 0, .28);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .4)
+    }
+
+    .tcard .qm {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      font-size: 5rem;
+      line-height: .5;
+      color: var(--orange);
+      opacity: .85
+    }
+
+    .tcard .stars {
+      color: var(--gold);
+      letter-spacing: 3px;
+      font-size: .95rem;
+      margin: 6px 0 16px
+    }
+
+    .tcard blockquote {
+      font-size: 1.1rem;
+      color: var(--ink);
+      line-height: 1.6;
+      margin-bottom: 20px
+    }
+
+    .tcard .nm {
+      font-weight: 700;
+      color: var(--gold)
+    }
+
+    .tcard .ro {
+      font-size: .84rem;
+      color: var(--ink-dim)
+    }
+
+    /* ============================================================
+   SECTION 8 — CONTACT
+   ============================================================ */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 56px;
+      align-items: start;
+      margin-top: 40px
+    }
+
+    .contact-aside .sec-h {
+      margin-bottom: 18px
+    }
+
+    .contact-aside p {
+      color: var(--ink-dim);
+      max-width: 34ch;
+      margin-bottom: 30px
+    }
+
+    .socials {
+      display: flex;
+      gap: 14px
+    }
+
+    .socials a {
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      background: var(--bg-3);
+      transition: .3s var(--ease)
+    }
+
+    .socials a svg {
+      width: 20px;
+      height: 20px;
+      fill: var(--ink-dim);
+      transition: .3s
+    }
+
+    .socials a:hover {
+      transform: translateY(-4px);
+      border-color: var(--orange);
+      box-shadow: 0 0 20px rgba(255, 77, 0, .3)
+    }
+
+    .socials a:hover svg {
+      fill: var(--orange)
+    }
+
+    .field {
+      margin-bottom: 16px
+    }
+
+    .field label {
+      display: block;
+      font-size: .72rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      margin-bottom: 7px
+    }
+
+    .input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: .95rem;
+      transition: border-color .25s, box-shadow .25s
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(255, 77, 0, .14)
+    }
+
+    textarea.input {
+      resize: vertical;
+      min-height: 120px
+    }
+
+    select.input {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--ink-dim) 50%), linear-gradient(135deg, var(--ink-dim) 50%, transparent 50%);
+      background-position: calc(100% - 20px) center, calc(100% - 15px) center;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat
+    }
+
+    .submit {
+      width: 100%;
+      background: var(--orange);
+      color: #0a0500;
+      padding: 17px;
+      border-radius: 10px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      font-size: .9rem;
+      margin-top: 6px;
+      transition: .3s var(--ease)
+    }
+
+    .submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(255, 77, 0, .4)
+    }
+
+    .submit.sent {
+      background: #1f9d55;
+      color: #fff;
+      animation: none
+    }
+
+    /* ============================================================
+   SECTION 9 — FOOTER (giant watermark)
+   ============================================================ */
+    footer {
+      border-top: 1px solid var(--orange);
+      padding: 60px clamp(20px, 5vw, 52px) 0;
+      position: relative;
+      overflow: hidden
+    }
+
+    footer .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--ink-dim);
+      font-size: .86rem;
+      letter-spacing: .08em
+    }
+
+    footer .wm-name {
+      font-family: 'Clash Display';
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: clamp(4rem, 22vw, 20rem);
+      line-height: .8;
+      letter-spacing: -.02em;
+      color: rgba(240, 237, 230, .05);
+      margin: 24px 0 -.12em;
+      user-select: none
+    }
+
+    .footer-credit {
+      text-align: center;
+      font-size: .72rem;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      padding: 20px 0 28px;
+      position: relative;
+      z-index: 1
+    }
+
+    .footer-credit span {
+      color: var(--orange);
+      font-weight: 700
+    }
+
+    /* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+    /* Touch devices: always show the play overlay + watch link
+   (hover states are invisible on phones/tablets)              */
+    @media (hover:none) {
+      .work-play {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1)
+      }
+
+      .work-card::before {
+        background: linear-gradient(180deg, rgba(7, 7, 9, 0) 60%, rgba(7, 7, 9, .45))
+      }
+
+      /* disable sticky hover transforms on touch */
+      .work-card:hover {
+        transform: none;
+        box-shadow: none;
+        z-index: auto
+      }
+
+      .btn:hover {
+        transform: none;
+        box-shadow: none
+      }
+
+      .tool:hover {
+        transform: none;
+        border-color: var(--line);
+        box-shadow: none
+      }
+    }
+
+    /* ---- 880px — tablet ---- */
+    @media (max-width:880px) {
+
+      /* nav */
+      .nav-links {
+        display: none
+      }
+
+      .burger {
+        display: flex
+      }
+
+      .sh-nav,
+      .sh-status {
+        display: none
+      }
+
+      .sh-burger {
+        display: flex
+      }
+
+      /* hero */
+      .hero {
+        padding-bottom: 80px
+      }
+
+      .hero-stats {
+        gap: 18px
+      }
+
+      .hero-stats b {
+        font-size: 1.4rem
+      }
+
+      .hero-vert,
+      .scroll-ind {
+        display: none
+      }
+
+      /* work — YT row collapses to 1 col, client-grid goes 2-col */
+      .yt-row {
+        grid-template-columns: 1fr
+      }
+
+      .work-grid-yt {
+        grid-template-columns: 1fr
+      }
+
+      .work-grid-reel {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .client-grid {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .client-grid .work-card.yt {
+        grid-column: span 2
+      }
+
+      .client-grid .work-card.reel,
+      .client-grid .work-card.sq {
+        grid-column: span 1
+      }
+
+      /* sections */
+      .tools-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .stat-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 34px
+      }
+
+      .tgrid {
+        grid-template-columns: 1fr
+      }
+
+      .contact-grid {
+        grid-template-columns: 1fr;
+        gap: 40px
+      }
+
+      /* footer */
+      footer .top {
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        text-align: center
+      }
+
+      /* process — vertical stack */
+      .proc-scroll {
+        overflow: visible;
+        scroll-snap-type: none;
+        padding: 0
+      }
+
+      .proc-track {
+        flex-direction: column;
+        width: 100%;
+        padding: 0;
+        align-items: stretch
+      }
+
+      .proc-step {
+        flex: 1 1 auto;
+        width: 100%
+      }
+
+      .proc-conn {
+        height: 46px;
+        width: 2px;
+        margin: 6px 0 6px 26px;
+        align-self: flex-start
+      }
+
+      .proc-conn::before {
+        border-top: none;
+        border-left: 2px dashed rgba(255, 77, 0, .35);
+        width: 0;
+        height: 100%
+      }
+
+      .proc-conn .trav {
+        left: 50%;
+        top: 0;
+        transform: translateX(-50%);
+        animation: travelY 2.4s linear infinite
+      }
+
+      @keyframes travelY {
+        0% {
+          top: 0
+        }
+
+        100% {
+          top: calc(100% - 9px)
+        }
+      }
+    }
+
+    /* ---- 640px — mobile ---- */
+    @media (max-width:640px) {
+
+      /* hero */
+      .hero {
+        padding: 88px 18px 80px;
+        align-items: flex-start
+      }
+
+      .hero-name {
+        font-size: clamp(3rem, 15vw, 16rem)
+      }
+
+      .hero-tag {
+        font-size: .98rem;
+        margin: 16px 0 22px;
+        max-width: none
+      }
+
+      .hero-stats {
+        gap: 14px;
+        margin-top: 24px
+      }
+
+      .hero-stats b {
+        font-size: 1.2rem
+      }
+
+      .hero-stats .sep {
+        height: 24px
+      }
+
+      .btn {
+        padding: 14px 22px;
+        font-size: .82rem
+      }
+
+      /* site header */
+      .sh-cta {
+        display: none
+      }
+
+      /* work cards */
+      .client-grid {
+        grid-template-columns: 1fr
+      }
+
+      .client-grid .work-card.yt {
+        grid-column: span 1
+      }
+
+      .client-grid .work-card.reel,
+      .client-grid .work-card.sq {
+        grid-column: span 1
+      }
+
+      .reel-strip .work-card {
+        flex: 0 0 168px
+      }
+
+      .work-title {
+        font-size: 1.15rem
+      }
+
+      .client-name {
+        font-size: 1.2rem
+      }
+
+      .work-grid-reel {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .tools-grid {
+        grid-template-columns: 1fr
+      }
+
+      /* testimonials */
+      .tcard blockquote {
+        font-size: .97rem
+      }
+
+      /* stats */
+      .stat-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+    }
+
+    /* ---- 400px — small phones ---- */
+    @media (max-width:400px) {
+      .hero {
+        padding-left: 14px;
+        padding-right: 14px
+      }
+
+      .hero-name {
+        font-size: clamp(2.8rem, 13.5vw, 16rem)
+      }
+
+      .hero-stats {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px
+      }
+
+      .hero-stats .sep {
+        display: none
+      }
+
+      .reel-strip .work-card {
+        flex: 0 0 148px
+      }
+
+      .stat-grid {
+        grid-template-columns: 1fr;
+        gap: 20px
+      }
+
+      .client-hdr {
+        flex-wrap: wrap;
+        gap: 8px
+      }
+
+      .client-count {
+        margin-left: 0;
+        width: 100%
+      }
+    }
+
+    /* accessibility */
+    @media (prefers-reduced-motion:reduce) {
+      * {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important
+      }
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    .input:focus-visible {
+      outline: 2px solid var(--orange);
+      outline-offset: 3px
+    }
+
+    /* ============================================================
+   VIDEO LIGHTBOX
+   ============================================================ */
+    .lbx {
+      position: fixed;
+      inset: 0;
+      z-index: 11000;
+      background: rgba(0, 0, 0, .92);
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .28s var(--ease);
+    }
+
+    .lbx.open {
+      opacity: 1;
+      pointer-events: all
+    }
+
+    .lbx-inner {
+      position: relative;
+      max-width: 92vw;
+      max-height: 88vh;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .lbx video {
+      max-width: 92vw;
+      max-height: 82vh;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      display: block;
+      outline: none;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .7);
+    }
+
+    .lbx-close {
+      position: absolute;
+      top: -42px;
+      right: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .12);
+      border: 1.5px solid rgba(255, 255, 255, .25);
+      color: #fff;
+      font-size: 1.1rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      transition: background .2s, transform .2s;
+      cursor: pointer;
+    }
+
+    .lbx-close:hover {
+      background: var(--orange);
+      border-color: var(--orange);
+      transform: scale(1.1)
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <!-- overlays + cursor -->
+  <div class="grain" aria-hidden="true"></div>
+  <div class="cur-ring" aria-hidden="true"></div>
+  <div class="cur-dot" aria-hidden="true"></div>
+
+  <!-- ===================== STICKY NAV ===================== -->
+  <nav class="nav" id="nav">
+    <a href="#hero" class="logo">GAURA<b>V</b></a>
+    <ul class="nav-links">
+      <li><a href="#work" data-spy="work"><span class="d"></span>Work</a></li>
+      <li><a href="#process" data-spy="process"><span class="d"></span>Process</a></li>
+      <li><a href="#contact" data-spy="contact"><span class="d"></span>Contact</a></li>
+    </ul>
+    <button class="burger" id="burger" aria-label="Open menu"
+      aria-expanded="false"><span></span><span></span><span></span></button>
+  </nav>
+  <div class="mobile-panel" id="mobilePanel">
+    <a href="#work">Work</a><a href="#process">Process</a><a href="#contact">Contact</a>
+  </div>
+
+  <!-- ===================== PERSISTENT HEADER (always visible) ===================== -->
+  <header class="site-header" id="siteHeader">
+    <a href="#hero" class="sh-logo">GAURAV<i></i></a>
+    <nav class="sh-nav">
+      <a href="#work">Work</a><a href="#process">Process</a><a href="#tools">Tools</a><a href="#love">Clients</a>
+    </nav>
+    <div class="sh-right">
+      <span class="sh-status"><i></i>Available for work</span>
+      <a href="#contact" class="sh-cta" data-cursor>Let's Talk</a>
+      <button class="sh-burger" id="shBurger" aria-label="Open menu"
+        aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <!-- ===================== SECTION 1 · HERO ===================== -->
+  <section class="hero" id="hero">
+    <!-- background layers: aurora blobs, scrolling ghost name, cursor spotlight -->
+    <div class="hero-aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+    <div class="hero-ghost" aria-hidden="true"><span>Gaurav&nbsp;</span><span>Gaurav&nbsp;</span></div>
+    <div class="hero-spot" id="heroSpot" aria-hidden="true"></div>
+
+    <div class="hero-inner" id="heroInner">
+      <span class="hero-pill"><i></i>Available for projects worldwide</span>
+      <!-- name reveals letter-by-letter out of clip masks -->
+      <h1 class="hero-name" aria-label="GAURAV">
+        <span class="ltr"><span>G</span></span><span class="ltr"><span>A</span></span><span
+          class="ltr"><span>U</span></span><span class="ltr"><span>R</span></span><span
+          class="ltr"><span>A</span></span><span class="ltr x"><span>V</span></span>
+      </h1>
+      <p class="hero-tag">I don't just cut videos. <b>I build emotions.</b></p>
+      <div class="cta-row">
+        <a href="#work" class="btn btn-fill" data-cursor>See My Work</a>
+      </div>
+      <!-- quick proof stats -->
+      <div class="hero-stats">
+        <div><b>100<em>+</em></b><span>Projects</span></div>
+        <span class="sep"></span>
+        <div><b>50M<em>+</em></b><span>Views</span></div>
+        <span class="sep"></span>
+        <div><b>5<em>+</em></b><span>Years</span></div>
+      </div>
+    </div>
+
+    <!-- rotated vertical title -->
+    <div class="hero-vert" aria-hidden="true">Video Editor</div>
+
+    <!-- scroll indicator -->
+    <div class="scroll-ind" aria-hidden="true">
+      <small>Scroll</small>
+      <div class="track"></div>
+    </div>
+
+    <!-- looping ticker -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-row">
+        <span>Brand Films <i>·</i></span><span>Instagram Reels <i>·</i></span><span>YouTube Videos <i>·</i></span>
+        <span>Commercials <i>·</i></span><span>Music Videos <i>·</i></span><span>Documentaries
+          <i>·</i></span><span>Social Content <i>·</i></span>
+        <!-- duplicate set for a seamless loop -->
+        <span>Brand Films <i>·</i></span><span>Instagram Reels <i>·</i></span><span>YouTube Videos <i>·</i></span>
+        <span>Commercials <i>·</i></span><span>Music Videos <i>·</i></span><span>Documentaries
+          <i>·</i></span><span>Social Content <i>·</i></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 3 · WORK ===================== -->
+  <section class="sec" id="work">
+    <div class="wrap">
+      <div class="reveal">
+        <span class="label">Selected Work</span>
+        <h2 class="sec-h">Work that made clients cry <span class="gd">(happy tears).</span></h2>
+      </div>
+
+      <!-- CLIENT: Asobu -->
+      <div class="client-block reveal">
+        <div class="client-hdr">
+          <span class="client-name">Asobu</span>
+          <span class="client-tag">Client</span>
+          <span class="client-count">2 Projects</span>
+        </div>
+        <div class="client-grid">
+
+          <article class="work-card yt">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432498/asobu_v1_e296lz.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">YouTube Ad</span><span class="dur">0:07</span></div>
+            <div class="work-meta">
+              <span class="work-client">Asobu</span>
+              <h3 class="work-title">Asobu Ad</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432498/asobu_v1_e296lz.mp4" target="_blank"
+                rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+          <article class="work-card reel">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432500/asobu_dgkyig.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:10</span></div>
+            <div class="work-meta">
+              <span class="work-client">Asobu</span>
+              <h3 class="work-title">Asobu Reel</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432500/asobu_dgkyig.mp4" target="_blank"
+                rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- CLIENT: Carrerpoint -->
+      <div class="client-block reveal">
+        <div class="client-hdr">
+          <span class="client-name">Carrerpoint</span>
+          <span class="client-tag">Client</span>
+          <span class="client-count">11 Videos</span>
+        </div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432267/cp_feb_04_enmjoa.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:23</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Reel</h3><a class="work-watch" href="video/Carrerpoint/c.p%20reel%2022.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432268/cp_feb_09_wyhjpc.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:22</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Feb 03</h3><a class="work-watch" href="video/Carrerpoint/cp%20feb%2003.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432268/cp_feb_03_fd9lje.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:20</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Feb 04</h3><a class="work-watch" href="video/Carrerpoint/cp%20feb%2004.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432269/cp_feb_06_ihvfym.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:22</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Feb 06</h3><a class="work-watch" href="video/Carrerpoint/cp%20feb%2006.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432274/cp_reel_animation_h3ihnx.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:19</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Feb 09</h3><a class="work-watch" href="video/Carrerpoint/cp%20feb%2009.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432288/cp_reel_pgffpr.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:31</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Jan 03</h3><a class="work-watch" href="video/Carrerpoint/cp%20jan%2003.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432289/cp_reel11_rgpmwe.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:19</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Animation Reel</h3><a class="work-watch"
+                href="video/Carrerpoint/cp%20reel%20animation.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432299/cp_reel_may_1111_xnzbri.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:30</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP May Reel</h3><a class="work-watch"
+                href="video/Carrerpoint/cp%20reel%20may%201111.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432305/cp_voiceover_reel_2_bixinz.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:20</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Reel</h3><a class="work-watch" href="video/Carrerpoint/cp%20reel.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432308/c.p_reel_22_lwdxtt.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:15</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Reel 11</h3><a class="work-watch" href="video/Carrerpoint/cp%20reel11.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781432309/cp_jan_03_fjhsen.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:39</span></div>
+            <div class="work-meta"><span class="work-client">Carrerpoint</span>
+              <h3 class="work-title">CP Voiceover Reel</h3><a class="work-watch"
+                href="video/Carrerpoint/cp%20voiceover%20reel%202%20.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Gixa -->
+      <div class="client-block reveal">
+        <div class="client-hdr">
+          <span class="client-name">Gixa</span>
+          <span class="client-tag">Client</span>
+          <span class="client-count">10 Videos</span>
+        </div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431824/gixa_june_1_reel_smgdpz.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:23</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa Reel 3.0</h3><a class="work-watch"
+                href="video/gixa/gixa%203.0_3%20%281%29.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431838/gixa_reel_we6c7x.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:42</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa Changes</h3><a class="work-watch" href="video/gixa/gixa%20changes.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431863/gixa_reel_2.5_itkpji.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:16</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa June Reel</h3><a class="work-watch"
+                href="video/gixa/gixa%20june%201%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431890/gixa_reel_3_onwdqx.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:24</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa June Reel 2</h3><a class="work-watch"
+                href="video/gixa/gixa%20june%20reel%202.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431902/gixa_part_1_1_jo154f.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:31</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa Part 1</h3><a class="work-watch"
+                href="video/gixa/gixa%20part%201%20%281%29.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431904/gixa_reel_4_1_giolob.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:54</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa Part 2</h3><a class="work-watch" href="video/gixa/gixa%20part%202.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431909/gixa_3.0_3_1_iuvzh2.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:14</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa Reel</h3><a class="work-watch" href="video/gixa/gixa%20reel%20.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431918/gixa_part_2_bocjp4.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:18</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa Reel 2.5</h3><a class="work-watch" href="video/gixa/gixa%20reel%202.5.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431917/gixa_june_reel_2_ae6bs3.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:10</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa Reel 3</h3><a class="work-watch" href="video/gixa/gixa%20reel%203.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431933/gixa_changes_zid1jf.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:16</span></div>
+            <div class="work-meta"><span class="work-client">Gixa</span>
+              <h3 class="work-title">Gixa Reel 4</h3><a class="work-watch"
+                href="video/gixa/gixa%20reel%204%20%281%29.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Kumar Car Rental -->
+      <div class="client-block reveal">
+        <div class="client-hdr">
+          <span class="client-name">Kumar Car Rental</span>
+          <span class="client-tag">Client</span>
+          <span class="client-count">7 Videos</span>
+        </div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431545/kumar_car_reel_3_stotlw.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:26</span></div>
+            <div class="work-meta"><span class="work-client">Kumar Car Rental</span>
+              <h3 class="work-title">Kumar Reel 1</h3><a class="work-watch"
+                href="video/Kumar%20car%20rental/kumar%20car%20reel%201.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431558/kumar_car_reel_6_l97rtg.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:31</span></div>
+            <div class="work-meta"><span class="work-client">Kumar Car Rental</span>
+              <h3 class="work-title">Kumar Reel 2</h3><a class="work-watch"
+                href="video/Kumar%20car%20rental/kumar%20car%20reel%202.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431559/kumar_car_reel_1_lt9jua.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:20</span></div>
+            <div class="work-meta"><span class="work-client">Kumar Car Rental</span>
+              <h3 class="work-title">Kumar Reel 3</h3><a class="work-watch"
+                href="video/Kumar%20car%20rental/kumar%20car%20reel%203.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431560/kumar_car_reel_5_u8bvme.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:19</span></div>
+            <div class="work-meta"><span class="work-client">Kumar Car Rental</span>
+              <h3 class="work-title">Kumar Reel 4</h3><a class="work-watch"
+                href="video/Kumar%20car%20rental/kumar%20car%20reel%204.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431565/kumar_car_reel_4_v8yqbs.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:25</span></div>
+            <div class="work-meta"><span class="work-client">Kumar Car Rental</span>
+              <h3 class="work-title">Kumar Reel 5</h3><a class="work-watch"
+                href="video/Kumar%20car%20rental/kumar%20car%20reel%205.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431571/kumar_car_reel_7_a8wpka.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:19</span></div>
+            <div class="work-meta"><span class="work-client">Kumar Car Rental</span>
+              <h3 class="work-title">Kumar Reel 6</h3><a class="work-watch"
+                href="video/Kumar%20car%20rental/kumar%20car%20reel%206.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781431577/kumar_car_reel_2_e6twtj.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:26</span></div>
+            <div class="work-meta"><span class="work-client">Kumar Car Rental</span>
+              <h3 class="work-title">Kumar Reel 7</h3><a class="work-watch"
+                href="video/Kumar%20car%20rental/kumar%20car%20reel%207.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Kohinoor -->
+      <div class="client-block reveal">
+        <div class="client-hdr">
+          <span class="client-name">Kohinoor</span>
+          <span class="client-tag">Client</span>
+          <span class="client-count">9 Videos</span>
+        </div>
+        <div class="client-grid">
+          <article class="work-card yt">
+            <video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437489/spark_adssss_pfunhi.mp4" muted loop playsinline
+              preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">YouTube Ad</span><span class="dur">0:43</span></div>
+            <div class="work-meta"><span class="work-client">Kohinoor</span>
+              <h3 class="work-title">Kohinoor YouTube Ad</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437489/spark_adssss_pfunhi.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel">
+            <video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437495/kohinoor_2_1_pqjwmu.mp4" muted loop playsinline
+              preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:32</span></div>
+            <div class="work-meta"><span class="work-client">Kohinoor</span>
+              <h3 class="work-title">Kohinoor Reel</h3><a class="work-watch" href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437495/kohinoor_2_1_pqjwmu.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437498/kohinoor_ads_cbsc_2_va394z.mp4" muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:35</span></div>
+            <div class="work-meta"><span class="work-client">Kohinoor</span>
+              <h3 class="work-title">Kohinoor CBSC Ad</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437498/kohinoor_ads_cbsc_2_va394z.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437429/kohinoor_march_reel_2_h78gia.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:54</span></div>
+            <div class="work-meta"><span class="work-client">Kohinoor</span>
+              <h3 class="work-title">Kohinoor March Reel</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437429/kohinoor_march_reel_2_h78gia.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437449/kohinoor_may_1_reel_vrp6wl.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:36</span></div>
+            <div class="work-meta"><span class="work-client">Kohinoor</span>
+              <h3 class="work-title">Kohinoor May Reel 1</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437449/kohinoor_may_1_reel_vrp6wl.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+        
+          <!-- <article class="work-card reel"><video class="work-video" src="video/Kohinoor/kohinoor%20ree%204.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:26</span></div>
+            <div class="work-meta"><span class="work-client">Kohinoor</span>
+              <h3 class="work-title">Kohinoor Reel 4</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437449/kohinoor_may_1_reel_vrp6wl.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article> -->
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437393/kohinoor_reel_2_rty0ns.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:28</span></div>
+            <div class="work-meta"><span class="work-client">Kohinoor</span>
+              <h3 class="work-title">Kohinoor Reel 2</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781437393/kohinoor_reel_2_rty0ns.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Neuro -->
+      <div class="client-block reveal">
+        <div class="client-hdr">
+          <span class="client-name">Neuro</span>
+          <span class="client-tag">Client</span>
+          <span class="client-count">6 Videos</span>
+        </div>
+        <div class="client-grid">
+          <article class="work-card yt">
+            <video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781438349/neuro_youtube_ads_mv6xsu.mp4" muted loop playsinline
+              preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">YouTube Ad</span><span class="dur">0:32</span></div>
+            <div class="work-meta"><span class="work-client">Neuro</span>
+              <h3 class="work-title">Neuro YouTube Ad</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781438349/neuro_youtube_ads_mv6xsu.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel">
+            <video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446245/neuro_m3qp5v.mp4" muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:32</span></div>
+            <div class="work-meta"><span class="work-client">Neuro</span>
+              <h3 class="work-title">Neuro Reel</h3><a class="work-watch" href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446245/neuro_m3qp5v.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446294/neuro_ads_up0xgh.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:31</span></div>
+            <div class="work-meta"><span class="work-client">Neuro</span>
+              <h3 class="work-title">Neuro Ad Reel</h3><a class="work-watch" href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446294/neuro_ads_up0xgh.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446350/neuro_deceber_reel_mccyr7.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:29</span></div>
+            <div class="work-meta"><span class="work-client">Neuro</span>
+              <h3 class="work-title">Neuro December Reel</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446350/neuro_deceber_reel_mccyr7.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446398/neuro_reel_1_yknb15.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:38</span></div>
+            <div class="work-meta"><span class="work-client">Neuro</span>
+              <h3 class="work-title">Neuro Reel 1</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446398/neuro_reel_1_yknb15.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446461/neuro_reel_1_1_lb67pj.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">1:48</span></div>
+            <div class="work-meta"><span class="work-client">Neuro</span>
+              <h3 class="work-title">Neuro Long Reel</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446461/neuro_reel_1_1_lb67pj.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Nelson -->
+      <div class="client-block reveal">
+        <div class="client-hdr">
+          <span class="client-name">Nelson</span>
+          <span class="client-tag">Client</span>
+          <span class="client-count">7 Videos</span>
+        </div>
+        <div class="yt-row">
+          <article class="work-card yt">
+            <video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446522/nelson_luxe_teasre_final_ekbiuu.mp4" muted loop playsinline
+              preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">YouTube Ad</span><span class="dur">0:16</span></div>
+            <div class="work-meta"><span class="work-client">Nelson</span>
+              <h3 class="work-title">Nelson Luxe Teaser</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446522/nelson_luxe_teasre_final_ekbiuu.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card yt">
+            <video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446563/nelson_luxe_video_yxnk2d.mp4" muted loop playsinline
+              preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">YouTube Ad</span><span class="dur">0:37</span></div>
+            <div class="work-meta"><span class="work-client">Nelson</span>
+              <h3 class="work-title">Nelson Luxe Film</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446563/nelson_luxe_video_yxnk2d.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446675/ct_scan_reel_kdsm92.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:17</span></div>
+            <div class="work-meta"><span class="work-client">Nelson</span>
+              <h3 class="work-title">CT Scan Reel</h3><a class="work-watch" href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446675/ct_scan_reel_kdsm92.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446723/lv_0_20251212151008_1_1_uacjno.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">1:04</span></div>
+            <div class="work-meta"><span class="work-client">Nelson</span>
+              <h3 class="work-title">Nelson Reel Dec</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446723/lv_0_20251212151008_1_1_uacjno.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446671/nelson_april_reel_4_ai1yvh.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:29</span></div>
+            <div class="work-meta"><span class="work-client">Nelson</span>
+              <h3 class="work-title">Nelson NICU Reel</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446671/nelson_april_reel_4_ai1yvh.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446635/nelson_ai_ih8svo.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:30</span></div>
+            <div class="work-meta"><span class="work-client">Nelson</span>
+              <h3 class="work-title">Nelson AI Reel</h3><a class="work-watch" href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446635/nelson_ai_ih8svo.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video" src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446671/nelso_nicu_reel_g8z5u5.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:27</span></div>
+            <div class="work-meta"><span class="work-client">Nelson</span>
+              <h3 class="work-title">Nelson April Reel</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781446671/nelso_nicu_reel_g8z5u5.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Prerna International School -->
+      <div class="client-block reveal">
+        <div class="client-hdr"><span class="client-name">Prerna International School</span><span
+            class="client-tag">Client</span><span class="client-count">1 Video</span></div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430435/Prerna_international_1_o9lmwz.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:22</span></div>
+            <div class="work-meta"><span class="work-client">Prerna International School</span>
+              <h3 class="work-title">Prerna School Reel</h3><a class="work-watch"
+                href="video/Prerna%20Internatinal/Prerna%20international%201.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Prerna College of Commerce, Science & Arts -->
+      <div class="client-block reveal">
+        <div class="client-hdr"><span class="client-name">Prerna College</span><span
+            class="client-tag">Client</span><span class="client-count">7 Videos</span></div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430230/dikshita_dobarkar_perna_testi_yajyfy.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Testimonial Reel</span><span class="dur">0:50</span></div>
+            <div class="work-meta"><span class="work-client">Prerna College</span>
+              <h3 class="work-title">Student Testimonial</h3><a class="work-watch"
+                href="video/Prerna%20collge%20of%20commerec/dikshita%20dobarkar%20perna%20testi.mp4" target="_blank"
+                rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430263/perna_testi3_cz5cs4.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Testimonial Reel</span><span class="dur">1:21</span></div>
+            <div class="work-meta"><span class="work-client">Prerna College</span>
+              <h3 class="work-title">Shravani Testimonial</h3><a class="work-watch"
+                href="video/Prerna%20collge%20of%20commerec/parna%20reel%20testi%20Shrvani%20Bhawarthik.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430261/prena_testi_2_rpfgmh.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:36</span></div>
+            <div class="work-meta"><span class="work-client">Prerna College</span>
+              <h3 class="work-title">Arts College Reel</h3><a class="work-watch"
+                href="video/Prerna%20collge%20of%20commerec/perna%20reel%20art%20clg%20.mp4" target="_blank"
+                rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430264/prena_reel_fimal_dm9vfh.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Testimonial Reel</span><span class="dur">1:58</span></div>
+            <div class="work-meta"><span class="work-client">Prerna College</span>
+              <h3 class="work-title">Testimonial 3</h3><a class="work-watch"
+                href="video/Prerna%20collge%20of%20commerec/perna%20testi3.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430266/parna_reel_testi_Shrvani_Bhawarthik_g8blqg.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:34</span></div>
+            <div class="work-meta"><span class="work-client">Prerna College</span>
+              <h3 class="work-title">Prerna Final Reel</h3><a class="work-watch"
+                href="video/Prerna%20collge%20of%20commerec/prena%20reel%20fimal.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430266/perna_reel_art_clg_wxqe9v.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Testimonial Reel</span><span class="dur">1:51</span></div>
+            <div class="work-meta"><span class="work-client">Prerna College</span>
+              <h3 class="work-title">Testimonial 2</h3><a class="work-watch"
+                href="video/Prerna%20collge%20of%20commerec/prena%20testi%202.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430269/Tiya_Binekar_prena_clg_testi_n4weh9.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Testimonial Reel</span><span class="dur">1:49</span></div>
+            <div class="work-meta"><span class="work-client">Prerna College</span>
+              <h3 class="work-title">Tiya Testimonial</h3><a class="work-watch"
+                href="video/Prerna%20collge%20of%20commerec/Tiya%20Binekar%20prena%20clg%20testi.mp4" target="_blank"
+                rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Study Well -->
+      <div class="client-block reveal">
+        <div class="client-hdr"><span class="client-name">Study Well</span><span class="client-tag">Client</span><span
+            class="client-count">3 Videos</span></div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430076/Kohinoor_study_well_urzoiz.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:30</span></div>
+            <div class="work-meta"><span class="work-client">Study Well</span>
+              <h3 class="work-title">Study Well Reel</h3><a class="work-watch"
+                href="video/Studywell/Kohinoor%20study%20well%20.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430078/kohinoor_study_well_reel_1_1_jgr3fl.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:24</span></div>
+            <div class="work-meta"><span class="work-client">Study Well</span>
+              <h3 class="work-title">Study Well Reel 1</h3><a class="work-watch"
+                href="video/Studywell/kohinoor%20study%20well%20reel%201%20%20%281%29.mp4" target="_blank"
+                rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430079/Kohinoor_Study_Well_reel_g5e8p6.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:19</span></div>
+            <div class="work-meta"><span class="work-client">Study Well</span>
+              <h3 class="work-title">Study Well Reel 2</h3><a class="work-watch"
+                href="video/Studywell/Kohinoor%20Study%20Well%20reel.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Sandalwood -->
+      <div class="client-block reveal">
+        <div class="client-hdr"><span class="client-name">Sandalwood</span><span class="client-tag">Client</span><span
+            class="client-count">2 Videos</span></div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781429424/sandalwood_reel_1_fqqyhi.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:33</span></div>
+            <div class="work-meta"><span class="work-client">Sandalwood</span>
+              <h3 class="work-title">Sandalwood Reel 1</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781429424/sandalwood_reel_1_fqqyhi.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781447283/sandalwood_reel_2_1080P_1_ndz2ko.mp4" muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">1:07</span></div>
+            <div class="work-meta"><span class="work-client">Sandalwood</span>
+              <h3 class="work-title">Sandalwood Reel 2</h3><a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781447283/sandalwood_reel_2_1080P_1_ndz2ko.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Vibetara -->
+      <div class="client-block reveal">
+        <div class="client-hdr"><span class="client-name">Vibetara</span><span class="client-tag">Client</span><span
+            class="client-count">7 Videos</span></div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430854/osho_marketing_reel_aw51xr.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:13</span></div>
+            <div class="work-meta"><span class="work-client">Vibetara</span>
+              <h3 class="work-title">Marketing Reel</h3><a class="work-watch"
+                href="video/Vibetara/osho%20marketing%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430875/vibetara_reel_dgc3cu.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:23</span></div>
+            <div class="work-meta"><span class="work-client">Vibetara</span>
+              <h3 class="work-title">Winter Reel</h3><a class="work-watch"
+                href="video/Vibetara/osho%20winter%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430876/vibetara_reel11_nsis6s.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:20</span></div>
+            <div class="work-meta"><span class="work-client">Vibetara</span>
+              <h3 class="work-title">Vibetara Reel 2</h3><a class="work-watch" href="video/Vibetara/reel2.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430876/osho_winter_reel_zqvba9.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:33</span></div>
+            <div class="work-meta"><span class="work-client">Vibetara</span>
+              <h3 class="work-title">Vibetara Reel</h3><a class="work-watch"
+                href="video/Vibetara/vibe%20tara%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430879/reel2_uofwsh.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:14</span></div>
+            <div class="work-meta"><span class="work-client">Vibetara</span>
+              <h3 class="work-title">Vibetara Clip</h3><a class="work-watch"
+                href="video/Vibetara/vibe%20tara%20VID-20260202-WA0001.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430878/vibe_tara_VID-20260202-WA0001_yuvvz1.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:29</span></div>
+            <div class="work-meta"><span class="work-client">Vibetara</span>
+              <h3 class="work-title">Vibetara Brand Reel</h3><a class="work-watch"
+                href="video/Vibetara/vibetara%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430896/vibe_tara_reel_rb59aq.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:16</span></div>
+            <div class="work-meta"><span class="work-client">Vibetara</span>
+              <h3 class="work-title">Vibetara Reel 11</h3><a class="work-watch"
+                href="video/Vibetara/vibetara%20reel11.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Technixia -->
+      <div class="client-block reveal">
+        <div class="client-hdr"><span class="client-name">Technixia</span><span class="client-tag">Client</span><span
+            class="client-count">15 Videos</span></div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430500/technixia_1.4_ffswmy.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:23</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel 1.9</h3><a class="work-watch"
+                href="video/Technixia/technixa%20reel%201.9%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430500/technixia_1.10_reel_gjx573.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:26</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel 1.10</h3><a class="work-watch"
+                href="video/Technixia/technixia%201.10%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430507/technixia_1.8_reel_rysupg.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:14</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel 1.4</h3><a class="work-watch"
+                href="video/Technixia/technixia%201.4.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430509/technixa_reel_1.9_reel_ko1vmz.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:23</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel 1.5</h3><a class="work-watch"
+                href="video/Technixia/technixia%201.5%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430519/technixia_1.5_reel_g7s6c7.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:32</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel 1.6</h3><a class="work-watch"
+                href="video/Technixia/technixia%201.6%20reel%20%281%29.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430526/technixia_reel_1_slc3lc.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:34</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel 1.8</h3><a class="work-watch"
+                href="video/Technixia/technixia%201.8%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430526/Technixia_march_reel_4_tygwtu.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:53</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Ad</h3><a class="work-watch"
+                href="video/Technixia/technixia%20ads%20new.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430527/technixia_reel_1.8_m7ffmr.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:32</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia March 4</h3><a class="work-watch"
+                href="video/Technixia/Technixia%20march%20reel%204.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430529/technixia_1.6_reel_1_dvz9rr.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:34</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel v1.8</h3><a class="work-watch"
+                href="video/Technixia/technixia%20reel%20%201.8.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430538/tenchnixia_Animation_REEL_aezukl.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:13</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel</h3><a class="work-watch"
+                href="video/Technixia/technixia%20reel%20%281%29.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430537/texnixia_reel_1.1_yfvv5e.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:24</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel 1.11</h3><a class="work-watch"
+                href="video/Technixia/technixia%20reel%201.11.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430542/technixia_reel_march_1_yw6ldw.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:29</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia March 1</h3><a class="work-watch"
+                href="video/Technixia/technixia%20reel%20march%201.mp4" target="_blank" rel="noopener" data-cursor>Watch
+                →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430543/technixia_reel_k5xysf.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:24</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel</h3><a class="work-watch"
+                href="video/Technixia/technixia%20reel.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430544/technixia_reel_1.11_seyixa.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:15</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Animation</h3><a class="work-watch"
+                href="video/Technixia/tenchnixia%20Animation%20REEL%20.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781430564/technixia_ads_new_jsm9ei.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:19</span></div>
+            <div class="work-meta"><span class="work-client">Technixia</span>
+              <h3 class="work-title">Technixia Reel 1.1</h3><a class="work-watch"
+                href="video/Technixia/texnixia%20reel%201.1.mp4" target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- CLIENT: Zappkode Solution -->
+      <div class="client-block reveal">
+        <div class="client-hdr"><span class="client-name">Zappkode Solution</span><span
+            class="client-tag">Client</span><span class="client-count">1 Video</span></div>
+        <div class="reel-strip">
+          <article class="work-card reel"><video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781429188/zappkode_reel_march_ji9hni.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:16</span></div>
+            <div class="work-meta"><span class="work-client">Zappkode Solution</span>
+              <h3 class="work-title">Zappkode March Reel</h3><a class="work-watch"
+                href="video/Zappkode%20solution/zappkode%20reel%20march.mp4" target="_blank" rel="noopener"
+                data-cursor>Watch →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Ads & Commercials (landscape + square) -->
+      <div class="work-sub reveal">
+        <span class="work-sub-lbl">Ads &amp; Commercials</span>
+        <div class="work-grid-yt">
+
+          <article class="work-card yt">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426845/nelson_ad_yt_old_01_imuqq3.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">YouTube Ad</span><span class="dur">0:42</span></div>
+            <div class="work-meta">
+              <span class="work-client">Nelson</span>
+              <h3 class="work-title">Nelson Ad</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426845/nelson_ad_yt_old_01_imuqq3.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+          <article class="work-card yt">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426883/youtube_ads_acadamy_yduaui.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">YouTube Ad</span><span class="dur">1:02</span></div>
+            <div class="work-meta">
+              <span class="work-client">Academy</span>
+              <h3 class="work-title">Academy Brand Ad</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426883/youtube_ads_acadamy_yduaui.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+          <article class="work-card sq">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426816/kohinoor_square_ads_video_fgv5zo.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Social Ad</span><span class="dur">0:33</span></div>
+            <div class="work-meta">
+              <span class="work-client">Kohinoor Square</span>
+              <h3 class="work-title">Kohinoor Square</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426816/kohinoor_square_ads_video_fgv5zo.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+
+      <!-- Reels & Social (portrait) -->
+      <div class="work-sub reveal">
+        <span class="work-sub-lbl">Reels &amp; Social</span>
+        <div class="work-grid-reel">
+
+          <article class="work-card reel">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426831/cp_ads_new_reel_size_ofc82x.mp4" muted
+              loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:30</span></div>
+            <div class="work-meta">
+              <span class="work-client">CP Brand</span>
+              <h3 class="work-title">CP Brand Reel</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426831/cp_ads_new_reel_size_ofc82x.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+          <article class="work-card reel">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426877/cp_gujrati_ads_r9lh7m.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:53</span></div>
+            <div class="work-meta">
+              <span class="work-client">CP Brand</span>
+              <h3 class="work-title">CP Gujarati Ad</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426877/cp_gujrati_ads_r9lh7m.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+          <article class="work-card reel">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426848/nelson_reel_second_openion_lkfpv1.mp4"
+              muted loop playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:37</span></div>
+            <div class="work-meta">
+              <span class="work-client">Nelson</span>
+              <h3 class="work-title">Nelson Reel</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426848/nelson_reel_second_openion_lkfpv1.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+          <article class="work-card reel">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426840/neuro_ads_wfx4o2.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">1:00</span></div>
+            <div class="work-meta">
+              <span class="work-client">Neuro</span>
+              <h3 class="work-title">Neuro Ad</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426840/neuro_ads_wfx4o2.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+          <article class="work-card reel">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426898/Real_Estate_ads_hccd4s.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Instagram Reel</span><span class="dur">0:43</span></div>
+            <div class="work-meta">
+              <span class="work-client">Real Estate</span>
+              <h3 class="work-title">Real Estate Ad</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426898/Real_Estate_ads_hccd4s.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+          <article class="work-card reel">
+            <video class="work-video"
+              src="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426872/zappkode_ads_ku1jns.mp4" muted loop
+              playsinline preload="none"></video>
+            <div class="work-play"><svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg></div>
+            <div class="work-top"><span class="pill">Brand Reel</span><span class="dur">0:40</span></div>
+            <div class="work-meta">
+              <span class="work-client">Zappkode</span>
+              <h3 class="work-title">Zappkode Brand Ad</h3>
+              <a class="work-watch"
+                href="https://res.cloudinary.com/dyvlibzpa/video/upload/v1781426872/zappkode_ads_ku1jns.mp4"
+                target="_blank" rel="noopener" data-cursor>Watch →</a>
+            </div>
+          </article>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 4 · PROCESS (most important) ===================== -->
+  <section class="sec proc" id="process">
+    <div class="wrap reveal">
+      <span class="label">The Process</span>
+      <h2 class="sec-h">How we go from idea to <span class="or">impact</span></h2>
+      <p class="sec-sub">A clear, stress-free process. No surprises.</p>
+    </div>
+
+    <!-- horizontal scroll on desktop · vertical stack on mobile -->
+    <div class="proc-scroll" id="procScroll">
+      <div class="proc-track">
+
+        <!-- Step 1 -->
+        <div class="proc-step from-l" data-step>
+          <span class="wm">01</span>
+          <div class="body">
+            <div class="proc-ico"><svg viewBox="0 0 24 24">
+                <path d="M4 5l3-1 2 4-2 1a11 11 0 0 0 5 5l1-2 4 2-1 3a2 2 0 0 1-2 1A15 15 0 0 1 3 7a2 2 0 0 1 1-2z" />
+              </svg></div>
+            <div class="proc-emoji">🎯</div>
+            <h3>We Talk First</h3>
+            <p>You tell me your vision, your audience, your deadline. I listen — deeply. No templates. No assumptions.
+            </p>
+          </div>
+        </div>
+        <div class="proc-conn"><span class="trav"></span></div>
+
+        <!-- Step 2 -->
+        <div class="proc-step g from-r" data-step>
+          <span class="wm">02</span>
+          <div class="body">
+            <div class="proc-ico"><svg viewBox="0 0 24 24">
+                <path d="M7 3h7l4 4v14H7zM14 3v4h4M9 12h6M9 16h6" />
+              </svg></div>
+            <div class="proc-emoji">📋</div>
+            <h3>I Build the Blueprint</h3>
+            <p>Before touching the timeline, I map out the story arc, pacing, and emotion beats. You approve before I
+              edit a single frame.</p>
+          </div>
+        </div>
+        <div class="proc-conn"><span class="trav"></span></div>
+
+        <!-- Step 3 -->
+        <div class="proc-step w from-l" data-step>
+          <span class="wm">03</span>
+          <div class="body">
+            <div class="proc-ico"><svg viewBox="0 0 24 24">
+                <circle cx="6" cy="6" r="2.5" />
+                <circle cx="6" cy="18" r="2.5" />
+                <path d="M8 7l12 10M8 17L20 7" />
+              </svg></div>
+            <div class="proc-emoji">✂️</div>
+            <h3>Where the Magic Happens</h3>
+            <p>I cut, color grade, add music, motion graphics, and sound design. Every second earns its place.</p>
+          </div>
+        </div>
+        <div class="proc-conn"><span class="trav"></span></div>
+
+        <!-- Step 4 -->
+        <div class="proc-step from-r" data-step>
+          <span class="wm">04</span>
+          <div class="body">
+            <div class="proc-ico"><svg viewBox="0 0 24 24">
+                <path d="M3 12a9 9 0 0 1 15-6l2 2M21 12a9 9 0 0 1-15 6l-2-2M18 4v4h-4M6 20v-4h4" />
+              </svg></div>
+            <div class="proc-emoji">🔁</div>
+            <h3>Two Rounds of Revisions</h3>
+            <p>You get 2 revision rounds included. I use frame.io / Google Drive so feedback is fast and precise. No
+              email chains.</p>
+          </div>
+        </div>
+        <div class="proc-conn"><span class="trav"></span></div>
+
+        <!-- Step 5 -->
+        <div class="proc-step g from-l" data-step>
+          <span class="wm">05</span>
+          <div class="body">
+            <div class="proc-ico"><svg viewBox="0 0 24 24">
+                <path
+                  d="M12 2c3 2 5 6 5 10l-2 5H9l-2-5c0-4 2-8 5-10zM12 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM7 18l-2 3M17 18l2 3" />
+              </svg></div>
+            <div class="proc-emoji">🚀</div>
+            <h3>Ready to Publish</h3>
+            <p>You receive export-ready files for every platform — Instagram, YouTube, website, broadcast. 4K.
+              Colour-graded. Mastered audio.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 5 · TOOLS ===================== -->
+  <section class="sec" id="tools">
+    <div class="wrap">
+      <div class="reveal"><span class="label">Toolkit</span>
+        <h2 class="sec-h">My <span class="or">Arsenal</span></h2>
+      </div>
+      <div class="tools-grid reveal">
+        <div class="tool">
+          <div class="nm"><span class="mark">Pr</span>Premiere Pro</div>
+          <p>Primary editing suite. Every timeline lives here.</p>
+        </div>
+        <div class="tool">
+          <div class="nm"><span class="mark">Ae</span>After Effects</div>
+          <p>Motion graphics, titles and effects that move the eye.</p>
+        </div>
+        <div class="tool">
+          <div class="nm"><span class="mark">DV</span>DaVinci Resolve</div>
+          <p>Color grading — the mood and the film-burn look.</p>
+        </div>
+        <div class="tool">
+          <div class="nm"><span class="mark">FC</span>Final Cut Pro</div>
+          <p>Fast turnarounds and magnetic-timeline social cuts.</p>
+        </div>
+        <div class="tool">
+          <div class="nm"><span class="mark">Ps</span>Photoshop</div>
+          <p>Thumbnails, frame cleanup and graphic assets.</p>
+        </div>
+        <div class="tool">
+          <div class="nm"><span class="mark">Au</span>Audition</div>
+          <p>Sound design and mastering so every cut hits hard.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 6 · STATS ===================== -->
+  <section class="sec stats" id="stats">
+    <div class="wrap reveal">
+      <span class="label">By The Numbers</span>
+      <h2 class="sec-h">The results <span class="or">don't lie.</span></h2>
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="num" data-count="100" data-suffix="+">0</div>
+          <div class="lbl">Projects Delivered</div>
+        </div>
+        <div class="stat">
+          <div class="num" data-count="5" data-suffix="+">0</div>
+          <div class="lbl">Years of Experience</div>
+        </div>
+        <div class="stat">
+          <div class="num" data-count="50" data-suffix="M+">0</div>
+          <div class="lbl">Total Views Generated</div>
+        </div>
+        <div class="stat">
+          <div class="num" data-count="48" data-suffix="h">0</div>
+          <div class="lbl">Average Turnaround</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 7 · TESTIMONIALS ===================== -->
+  <section class="sec" id="love">
+    <div class="wrap">
+      <div class="reveal"><span class="label">Client Love</span>
+        <h2 class="sec-h">What they say after the <span class="gd">final file.</span></h2>
+      </div>
+      <div class="tgrid reveal">
+        <div class="tcard">
+          <div class="qm">"</div>
+          <div class="stars">★★★★★</div>
+          <blockquote>Gaurav understood my brand better than I did. The launch video generated 300k views in 3 days.
+          </blockquote>
+          <div class="nm">Priya S.</div>
+          <div class="ro">Owner, Fashion Brand</div>
+        </div>
+        <div class="tcard">
+          <div class="qm">"</div>
+          <div class="stars">★★★★★</div>
+          <blockquote>He delivered 24 hours early, exactly what we imagined — and then some.</blockquote>
+          <div class="nm">Rahul M.</div>
+          <div class="ro">Founder, SaaS Startup</div>
+        </div>
+        <div class="tcard">
+          <div class="qm">"</div>
+          <div class="stars">★★★★★</div>
+          <blockquote>Our restaurant's promo video went viral on Instagram. We were fully booked for 6 weeks straight.
+          </blockquote>
+          <div class="nm">Anjali T.</div>
+          <div class="ro">Manager, Restaurant Chain</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 8 · CONTACT ===================== -->
+  <section class="sec" id="contact">
+    <div class="wrap contact-grid reveal">
+      <div class="contact-aside">
+        <span class="label">Hire Me</span>
+        <h2 class="sec-h">Got a project? Let's make something <span class="or">iconic.</span></h2>
+        <p>Reply within 24 hours. Available for projects worldwide.</p>
+        <div class="socials">
+          <a href="#" aria-label="YouTube" data-cursor><svg viewBox="0 0 24 24">
+              <path
+                d="M23 7.5a3 3 0 0 0-2.1-2.1C19 5 12 5 12 5s-7 0-8.9.4A3 3 0 0 0 1 7.5 31 31 0 0 0 .6 12 31 31 0 0 0 1 16.5a3 3 0 0 0 2.1 2.1C5 19 12 19 12 19s7 0 8.9-.4a3 3 0 0 0 2.1-2.1A31 31 0 0 0 23.4 12 31 31 0 0 0 23 7.5zM9.8 15.3V8.7l5.7 3.3z" />
+            </svg></a>
+          <a href="#" aria-label="Instagram" data-cursor><svg viewBox="0 0 24 24">
+              <path
+                d="M12 2.2c3.2 0 3.6 0 4.9.07 3.3.15 4.8 1.7 5 5 .06 1.3.07 1.6.07 4.8s0 3.5-.07 4.8c-.15 3.2-1.7 4.8-5 5-1.3.06-1.6.07-4.9.07s-3.6 0-4.9-.07c-3.3-.15-4.8-1.7-5-5C2.04 15.6 2 15.2 2 12s0-3.5.07-4.8c.15-3.3 1.7-4.8 5-5C8.4 2.2 8.8 2.2 12 2.2zm0 1.8c-3.1 0-3.5 0-4.7.07-2.4.1-3.3 1-3.4 3.4C3.8 8.7 3.8 9 3.8 12s0 3.3.07 4.5c.1 2.4 1 3.3 3.4 3.4 1.2.06 1.6.07 4.7.07s3.5 0 4.7-.07c2.4-.1 3.3-1 3.4-3.4.06-1.2.07-1.6.07-4.5s0-3.3-.07-4.5c-.1-2.4-1-3.3-3.4-3.4C15.5 4 15.1 4 12 4zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zm5.2-2.4a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z" />
+            </svg></a>
+          <a href="#" aria-label="LinkedIn" data-cursor><svg viewBox="0 0 24 24">
+              <path
+                d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.6h.05c.53-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.3c0-1.3 0-2.9-1.8-2.9s-2 1.4-2 2.8V21H9z" />
+            </svg></a>
+        </div>
+      </div>
+
+      <form id="contactForm" novalidate>
+        <div class="field"><label for="cName">Your Name</label><input class="input" id="cName" type="text"
+            placeholder="Your name" required /></div>
+        <div class="field"><label for="cEmail">Your Email</label><input class="input" id="cEmail" type="email"
+            placeholder="you@email.com" required /></div>
+        <!-- <div class="field"><label for="cType">Project Type</label>
+        <select class="input" id="cType">
+          <option>Brand Film</option><option>Instagram Reel</option><option>YouTube Video</option>
+          <option>Commercial</option><option>Music Video</option><option>Event Highlight</option><option>Other</option>
+        </select>
+      </div> -->
+        <!-- <div class="field"><label for="cBudget">Budget Range</label>
+        <select class="input" id="cBudget">
+          <option>Under ₹15,000</option><option>₹15,000–₹50,000</option><option>₹50,000–₹1,00,000</option>
+          <option>₹1,00,000+</option><option>Let's discuss</option>
+        </select>
+      </div> -->
+
+        <div class="field">
+          <label for="cPhone">Phone Number</label>
+          <input class="input" id="cPhone" type="tel" placeholder="+91 98765 43210" />
+        </div>
+        <div class="field"><label for="cMsg">Project Brief</label><textarea class="input" id="cMsg"
+            placeholder="Tell me about your video" required></textarea></div>
+        <button class="submit" id="submitBtn" type="submit" data-cursor>Let's Create →</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================== SECTION 9 · FOOTER ===================== -->
+  <footer>
+    <div class="top">
+      <span>© 2024 Gaurav. Crafted with obsession.</span>
+      <span>Video Editor &amp; Visual Storyteller</span>
+    </div>
+    <div class="wm-name" aria-hidden="true">GAURAV</div>
+    <p class="footer-credit">Designed &amp; Developed by <span>Atharva</span></p>
+  </footer>
+
+  <!-- VIDEO LIGHTBOX -->
+  <div class="lbx" id="lbx" role="dialog" aria-modal="true" aria-label="Video player">
+    <div class="lbx-inner">
+      <button class="lbx-close" id="lbxClose" aria-label="Close video">✕</button>
+      <video id="lbxVideo" controls playsinline></video>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. CUSTOM CURSOR — instant dot + lagged ring, inverts on hover
+       ============================================================ */
+    (function () {
+      if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+      const dot = document.querySelector('.cur-dot'), ring = document.querySelector('.cur-ring');
+      let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my;
+      addEventListener('mousemove', e => {
+        mx = e.clientX; my = e.clientY;
+        dot.style.transform = `translate(${mx}px,${my}px) translate(-50%,-50%)`;
+      });
+      (function loop() {
+        rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18;     // spring/lag
+        ring.style.transform = `translate(${rx}px,${ry}px) translate(-50%,-50%)`;
+        requestAnimationFrame(loop);
+      })();
+      document.querySelectorAll('a,button,[data-cursor],.work-card,.input').forEach(el => {
+        el.addEventListener('mouseenter', () => ring.classList.add('hover'));
+        el.addEventListener('mouseleave', () => ring.classList.remove('hover'));
+      });
+    })();
+
+    /* ============================================================
+       2. STICKY NAV — reveal after hero + mobile menu + scrollspy
+       ============================================================ */
+    (function () {
+      const nav = document.getElementById('nav'), hero = document.getElementById('hero');
+      addEventListener('scroll', () => nav.classList.toggle('show', scrollY > hero.offsetHeight - 120), { passive: true });
+
+      const burger = document.getElementById('burger'), panel = document.getElementById('mobilePanel');
+      burger.addEventListener('click', () => {
+        const open = panel.classList.toggle('open');
+        burger.classList.toggle('open', open); burger.setAttribute('aria-expanded', open);
+      });
+      // header (always-visible) burger toggles the same panel
+      const shBurger = document.getElementById('shBurger');
+      if (shBurger) shBurger.addEventListener('click', () => {
+        const open = panel.classList.toggle('open');
+        shBurger.classList.toggle('open', open); shBurger.setAttribute('aria-expanded', open);
+      });
+      panel.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+        panel.classList.remove('open');
+        burger.classList.remove('open'); burger.setAttribute('aria-expanded', false);
+        if (shBurger) { shBurger.classList.remove('open'); shBurger.setAttribute('aria-expanded', false); }
+      }));
+
+      // scrollspy: highlight Work / Process / Contact
+      const links = [...document.querySelectorAll('.nav-links a[data-spy]')];
+      const spy = new IntersectionObserver(es => {
+        es.forEach(e => {
+          if (e.isIntersecting) {
+            links.forEach(l => l.classList.toggle('active', l.dataset.spy === e.target.id));
+          }
+        });
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      ['work', 'process', 'contact'].forEach(id => { const s = document.getElementById(id); if (s) spy.observe(s); });
+    })();
+
+    /* ============================================================
+       4. SCROLL REVEALS + STAT COUNTERS + PROCESS STEPS (single IO)
+       ============================================================ */
+    (function () {
+      function count(scope) {
+        scope.querySelectorAll('[data-count]').forEach(el => {
+          const target = +el.dataset.count, suffix = el.dataset.suffix || '', dur = 2000, t0 = performance.now();
+          (function step(now) {
+            const p = Math.min((now - t0) / dur, 1), eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(eased * target) + suffix;
+            if (p < 1) requestAnimationFrame(step);
+          })(t0);
+        });
+      }
+      const io = new IntersectionObserver(es => {
+        es.forEach(e => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add('in');
+          if (e.target.querySelector('[data-count]')) count(e.target);
+          io.unobserve(e.target);
+        });
+      }, { threshold: 0.2 });
+      document.querySelectorAll('.reveal,[data-step]').forEach(el => io.observe(el));
+    })();
+
+    /* ============================================================
+       6. HERO — cursor spotlight + subtle parallax on the content
+       ============================================================ */
+    (function () {
+      const hero = document.getElementById('hero'), spot = document.getElementById('heroSpot'), inner = document.getElementById('heroInner');
+      if (!hero) return;
+      const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+      let rafId = 0, mx2 = 0, my2 = 0, heroR = hero.getBoundingClientRect();
+      hero.addEventListener('mousemove', e => {
+        mx2 = e.clientX; my2 = e.clientY;
+        if (rafId) return; rafId = requestAnimationFrame(() => {
+          const x = (mx2 - heroR.left) / heroR.width, y = (my2 - heroR.top) / heroR.height;
+          if (spot) { spot.style.setProperty('--mx', (x * 100) + '%'); spot.style.setProperty('--my', (y * 100) + '%'); }
+          if (inner && !reduce) inner.style.transform = `translate(${(x - .5) * -18}px,${(y - .5) * -12}px)`;
+          rafId = 0;
+        });
+      }, { passive: true });
+      hero.addEventListener('mouseleave', () => { if (inner) inner.style.transform = ''; });
+      /* pause aurora CSS animations when hero not visible — saves GPU while scrolled past */
+      const aurora = document.querySelector('.hero-aurora');
+      if (aurora) {
+        new IntersectionObserver(([e]) => {
+          aurora.style.animationPlayState = e.isIntersecting ? 'running' : 'paused';
+          aurora.querySelectorAll('i').forEach(i => i.style.animationPlayState = e.isIntersecting ? 'running' : 'paused');
+        }, { threshold: 0 }).observe(hero);
+      }
+    })();
+
+    /* ============================================================
+       7. CONTACT FORM — EmailJS integration
+       ============================================================ */
+    (function () {
+      const form = document.getElementById('contactForm');
+      const btn = document.getElementById('submitBtn');
+
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+
+        const name = document.getElementById('cName').value.trim();
+        const email = document.getElementById('cEmail').value.trim();
+        const phone = document.getElementById('cPhone').value.trim();
+        const msg = document.getElementById('cMsg').value.trim();
+        const validEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+
+        if (!name || !msg || !validEmail) {
+          btn.textContent = 'Add name, email & brief';
+          setTimeout(() => btn.textContent = "Let's Create →", 2200);
+          return;
+        }
+
+        btn.textContent = 'Sending...';
+        btn.disabled = true;
+
+        emailjs.send("service_t1z5935", "template_3bjmach", {
+          from_name: name,
+          from_email: email,
+          phone: phone || 'Not provided',
+          message: msg,
+          reply_to: email,
+        })
+          .then(() => {
+            btn.textContent = 'Message Sent ✓';
+            btn.classList.add('sent');
+            form.reset();
+          })
+          .catch(() => {
+            btn.textContent = 'Failed — Try Again';
+            btn.disabled = false;
+            setTimeout(() => btn.textContent = "Let's Create →", 2500);
+          });
+      });
+    })();
+
+    /* ============================================================
+       8. WORK VIDEOS — lazy-load thumbnails + hover-to-play
+       Also syncs Watch → href to the card's video src.
+       ============================================================ */
+    (function () {
+      const cards = [...document.querySelectorAll('.work-card')];
+
+      const thumbObs = new IntersectionObserver(es => {
+        es.forEach(e => {
+          if (!e.isIntersecting) return;
+          const v = e.target.querySelector('video');
+          if (v && v.preload === 'none') {
+            v.preload = 'metadata';
+            v.addEventListener('loadedmetadata', () => { v.currentTime = 0.1 }, { once: true });
+          }
+          thumbObs.unobserve(e.target);
+        });
+      }, { rootMargin: '150px 0px' });
+
+      cards.forEach(card => {
+        const v = card.querySelector('video');
+        if (!v) return;
+        const a = card.querySelector('.work-watch');
+        if (a) { const src = v.getAttribute('src'); if (src) a.href = src; }
+        thumbObs.observe(card);
+        card.addEventListener('mouseenter', () => {
+          if (v.readyState < 2) {
+            v.preload = 'auto';
+            v.addEventListener('canplay', () => v.play().catch(() => { }), { once: true });
+          } else {
+            v.play().catch(() => { });
+          }
+        });
+        card.addEventListener('mouseleave', () => {
+          v.pause();
+          if (v.readyState >= 1) v.currentTime = 0.1;
+        });
+      });
+    })();
+
+    /* ============================================================
+       9. VIDEO LIGHTBOX — click play button to open video modal
+       ============================================================ */
+    (function () {
+      const lbx = document.getElementById('lbx');
+      const lbxVid = document.getElementById('lbxVideo');
+      const lbxClose = document.getElementById('lbxClose');
+
+      function openLbx(src) {
+        lbxVid.src = src;
+        lbx.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        lbxVid.play().catch(() => { });
+      }
+
+      function closeLbx() {
+        lbx.classList.remove('open');
+        lbxVid.pause();
+        lbxVid.src = '';
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.work-play').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const card = btn.closest('.work-card');
+          const v = card && card.querySelector('video');
+          if (v) openLbx(v.getAttribute('src'));
+        });
+      });
+
+      lbxClose.addEventListener('click', closeLbx);
+      lbx.addEventListener('click', e => { if (e.target === lbx) closeLbx(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && lbx.classList.contains('open')) closeLbx(); });
+    })();
+
+
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>emailjs.init("3wA1WPCi0jRfPMPR8");</script>
+</body>
+
+</html>
